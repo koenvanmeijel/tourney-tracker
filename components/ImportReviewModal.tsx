@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BusyLabel } from '@/components/BusyLabel';
 import { MUTED_TEXT_OPACITY } from '@/constants/Colors';
 import { useTheme } from '@/context/ThemeContext';
 import { EVENT_TYPE_LABELS } from '@/models/types';
@@ -30,6 +31,8 @@ interface ImportReviewModalProps {
   onImportAdd: () => void;
   onImportReplace: () => void;
   confirming: ImportAction | null;
+  /** Progress of the running import step, when it can report one. */
+  confirmingPercent?: number | null;
 }
 
 function unmatchedReasonLabel(reason: UnmatchedPhoto['reason']): string {
@@ -55,13 +58,14 @@ export function ImportReviewModal({
   onImportAdd,
   onImportReplace,
   confirming,
+  confirmingPercent = null,
 }: ImportReviewModalProps) {
   const { palette } = useTheme();
   const insets = useSafeAreaInsets();
   const disabled = confirming !== null;
 
-  const addLabel = confirming === 'add' ? 'Adding…' : `Import & Add (${eventsToInsertCount})`;
-  const replaceLabel = confirming === 'replace' ? 'Replacing…' : `Import & Replace (${importedEventsCount})`;
+  const addLabel = `Import & Add (${eventsToInsertCount})`;
+  const replaceLabel = `Import & Replace (${importedEventsCount})`;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
@@ -201,13 +205,31 @@ export function ImportReviewModal({
               style={[styles.button, { backgroundColor: palette.accent }]}
               onPress={onImportAdd}
               disabled={disabled}>
-              <Text style={[styles.buttonText, { color: palette.onAccentText }]}>{addLabel}</Text>
+              {confirming === 'add' ? (
+                <BusyLabel
+                  label="Adding…"
+                  percent={confirmingPercent}
+                  color={palette.onAccentText}
+                  textStyle={styles.buttonText}
+                />
+              ) : (
+                <Text style={[styles.buttonText, { color: palette.onAccentText }]}>{addLabel}</Text>
+              )}
             </Pressable>
             <Pressable
               style={[styles.button, { backgroundColor: palette.dangerTint }]}
               onPress={onImportReplace}
               disabled={disabled}>
-              <Text style={[styles.buttonText, { color: palette.danger }]}>{replaceLabel}</Text>
+              {confirming === 'replace' ? (
+                <BusyLabel
+                  label="Replacing…"
+                  percent={confirmingPercent}
+                  color={palette.danger}
+                  textStyle={styles.buttonText}
+                />
+              ) : (
+                <Text style={[styles.buttonText, { color: palette.danger }]}>{replaceLabel}</Text>
+              )}
             </Pressable>
           </View>
           <Text style={[styles.footerHint, { color: palette.text, opacity: MUTED_TEXT_OPACITY }]}>

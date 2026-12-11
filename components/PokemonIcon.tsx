@@ -5,6 +5,7 @@ import POKEMON_ICONS from '@/assets/data/pokemonIcons.generated';
 import { getIconIndex, getIconSize } from '@/utils/pokemonIcon';
 
 const DEFAULT_SLOT_SIZE = 40;
+const SLOT_CORNER_RATIO = 0.2;
 
 interface PokemonIconProps {
   name: string;
@@ -24,7 +25,7 @@ export function PokemonIcon({ name, size = DEFAULT_SLOT_SIZE }: PokemonIconProps
   const scale = Math.min(size / nativeDpWidth, size / nativeDpHeight, 1);
 
   return (
-    <View style={[styles.slot, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View style={[styles.slot, { width: size, height: size, borderRadius: size * SLOT_CORNER_RATIO }]}>
       <Image
         source={source}
         style={{ width: nativeDpWidth * scale, height: nativeDpHeight * scale }}

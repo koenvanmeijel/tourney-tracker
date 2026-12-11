@@ -21,6 +21,8 @@ const MEGA_PATTERN = /^mega\s+(.+?)(?:\s+([xyz]))?$/;
 
 // manual exceptions
 const NAME_ALIASES: Record<string, string> = {
+  'teal ogerpon':'ogerpon',
+  'teal mask ogerpon':'ogerpon',
   'wellspring ogerpon': 'ogerponwellspring',
   'wellspring mask ogerpon': 'ogerponwellspring',
   'hearthflame ogerpon': 'ogerponhearthflame',
@@ -37,7 +39,20 @@ const NAME_ALIASES: Record<string, string> = {
   'primal kyogre':'kyogreprimal',
   'primal groudon':'groudonprimal',
   'ash greninja':'greninjaash',
-  'ultra necrozma':'necrozmaultra'
+  'ultra necrozma':'necrozmaultra',
+  'mega tatsugiri':'tatsugiricurlymega',
+  'mega meowstic':'meowsticmmega',
+  'galarian perrserker':'perrserker',
+  'galarian sirfetch\'d':'sirfetchd',
+  'galarian sirfetchd':'sirfetchd',
+  'galarian mr. rime':'mrrime',
+  'galarian mr rime':'mrrime',
+  'paldean clodsire':'clodsire',
+  'hisuian overqwill':'overqwill',
+  'hisuian sneasler':'sneasler',
+  'galarian obstagoon':'obstagoon',
+  'galarian cursola':'cursola',
+  'galarian runerigus':'runerigus'
 };
 
 export function toShowdownId(rawName: string): string {

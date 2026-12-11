@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EventLinkPicker } from '@/components/EventLinkPicker';
 import { Field, Section } from '@/components/form/FormSection';
@@ -42,15 +43,15 @@ const DECK_NAME_PLACEHOLDER_EXAMPLES = [
   'Mega Lucario Z Control',
   'Uxie Retro Event',
   'Unown Box',
-  'Mega Starmie Utrecht Regional'
+  'Mega Starmie Utrecht Regional',
+  'Mega Raichu X & Y FTK',
+  'EUIC Pechadonk'
 ];
-// Picked once per app session (module load), not on every render.
 const DECK_NAME_PLACEHOLDER =
   DECK_NAME_PLACEHOLDER_EXAMPLES[Math.floor(Math.random() * DECK_NAME_PLACEHOLDER_EXAMPLES.length)];
 
 interface DecklistFormProps {
   initialValue?: NewDecklist;
-  /** Ids of events currently linked to this decklist — only meaningful when editing. */
   linkedEventIds?: number[];
   submitLabel: string;
   onSubmit: (decklist: NewDecklist, linkedEventIds: number[]) => Promise<void>;
@@ -65,6 +66,7 @@ export function DecklistForm({
   onDelete,
 }: DecklistFormProps) {
   const { palette } = useTheme();
+  const insets = useSafeAreaInsets();
   const { events } = useEvents();
   const [deckName, setDeckName] = useState(initialValue?.deckName ?? '');
   const [pokemonNames, setPokemonNames] = useState<string[]>(initialValue?.pokemonNames ?? []);
@@ -120,7 +122,7 @@ export function DecklistForm({
     <>
       <KeyboardAwareScrollView
         style={[styles.screen, { backgroundColor: palette.background }]}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[styles.container, { paddingBottom: 48 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
         bottomOffset={24}>
         {initialLinkedEventIds && initialLinkedEventIds.length > 0 ? (

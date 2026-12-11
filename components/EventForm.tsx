@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 
 import { DecklistLinkPicker } from '@/components/DecklistLinkPicker';
@@ -34,10 +35,13 @@ interface EventFormProps {
   submitLabel: string;
   onSubmit: (event: NewEvent) => Promise<void>;
   onAddMarker?: () => void;
+  /** Pad the bottom for the system navigation bar; leave off under a tab bar. */
+  respectBottomInset?: boolean;
 }
 
-export function EventForm({ initialValue, submitLabel, onSubmit, onAddMarker }: EventFormProps) {
+export function EventForm({ initialValue, submitLabel, onSubmit, onAddMarker, respectBottomInset = false }: EventFormProps) {
   const { palette, themeId } = useTheme();
+  const insets = useSafeAreaInsets();
   const { decklists } = useDecklists();
   const eventTypeOptions = useMemo(() => getEventTypeOptions(themeId), [themeId]);
   const initialDate = initialValue?.date ? parseIsoDateString(initialValue.date) ?? new Date() : new Date();
@@ -160,7 +164,7 @@ export function EventForm({ initialValue, submitLabel, onSubmit, onAddMarker }: 
     <>
       <KeyboardAwareScrollView
         style={[styles.screen, { backgroundColor: palette.background }]}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[styles.container, respectBottomInset && { paddingBottom: 48 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
         bottomOffset={24}>
         <Section>
