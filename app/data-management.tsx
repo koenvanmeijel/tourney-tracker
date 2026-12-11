@@ -3,6 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { Directory, File } from 'expo-file-system';
 
+import { BusyLabel } from '@/components/BusyLabel';
 import { ImportReviewModal, type ImportAction } from '@/components/ImportReviewModal';
 import { SaveBackupModal, type BackupFormat } from '@/components/SaveBackupModal';
 import { Text, View } from '@/components/Themed';
@@ -29,6 +30,7 @@ import {
   type PhotoMatch,
   type PhotoMatchResult,
   type PhotoMatchTarget,
+  type ProgressCallback,
   type ZipPhotoEntry,
 } from '@/utils/backup';
 import { toIsoDateString } from '@/utils/date';
@@ -50,6 +52,12 @@ function textExportFilename(): string {
   return `tourney-tracker-log-${toIsoDateString(new Date())}.txt`;
 }
 
+/** Wraps a percent state setter as a ProgressCallback. Only whole-percent
+ * changes trigger a re-render, since React bails out on an unchanged value. */
+function percentReporter(setPercent: (percent: number) => void): ProgressCallback {
+  return (fraction) => setPercent(Math.min(100, Math.max(0, Math.floor(fraction * 100))));
+}
+
 function isPickerCancellation(err: unknown): boolean {
   return err instanceof Error && err.message.includes('cancelled by the user');
 }
@@ -67,10 +75,10 @@ interface ParsedImportFile {
   hasPayload: boolean;
 }
 
-async function parseImportFile(file: File): Promise<ParsedImportFile> {
+async function parseImportFile(file: File, onProgress?: ProgressCallback): Promise<ParsedImportFile> {
   if (file.name.toLowerCase().endsWith('.zip')) {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const zip = await parseBackupZip(bytes);
+    const zip = await parseBackupZip(bytes, onProgress);
     return {
       events: zip.payload?.events ?? [],
       markers: zip.payload?.markers ?? [],
@@ -94,7 +102,8 @@ interface AttachPhotosResult {
 
 async function attachMatchedPhotos(
   matched: PhotoMatch[],
-  idByImportedIndex: Map<number, number>
+  idByImportedIndex: Map<number, number>,
+  onProgress?: ProgressCallback
 ): Promise<AttachPhotosResult> {
   const byEventId = new Map<number, PhotoMatch[]>();
   for (const match of matched) {
@@ -108,12 +117,16 @@ async function attachMatchedPhotos(
     }
   }
 
+  const total = [...byEventId.values()].reduce((sum, group) => sum + group.length, 0);
+  let processed = 0;
   let attachedCount = 0;
   for (const [eventId, group] of byEventId) {
     group.sort((a, b) => a.entry.index - b.entry.index);
     const existingPhotos = await listPhotosForEvent(eventId);
     const seenHashes = new Set(existingPhotos.map((photo) => photo.hash).filter((hash): hash is string => hash != null));
     for (const match of group) {
+      processed += 1;
+      onProgress?.(processed / total);
       const hash = await computePhotoHash(match.entry.data);
       if (seenHashes.has(hash)) {
         continue;
@@ -197,7 +210,10 @@ export default function DataManagementScreen() {
   const { alert, confirm } = useAppAlert();
   const [showSaveOptions, setShowSaveOptions] = useState(false);
   const [savingToFolder, setSavingToFolder] = useState(false);
+  const [savePercent, setSavePercent] = useState<number | null>(null);
   const [pickingFile, setPickingFile] = useState(false);
+  const [readPercent, setReadPercent] = useState<number | null>(null);
+  const [confirmPercent, setConfirmPercent] = useState<number | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
   const [confirmingAction, setConfirmingAction] = useState<ImportAction | null>(null);
 
@@ -224,7 +240,10 @@ export default function DataManagementScreen() {
     return review.importedEvents.reduce((count, _event, index) => count + (willInsert(index) ? 1 : 0), 0);
   }, [review, willInsert]);
 
-  async function buildBackupFile(format: BackupFormat): Promise<{
+  async function buildBackupFile(
+    format: BackupFormat,
+    onProgress?: ProgressCallback
+  ): Promise<{
     content: string | Uint8Array;
     filename: string;
     mimeType: string;
@@ -247,7 +266,7 @@ export default function DataManagementScreen() {
         collisions: [],
       };
     }
-    const { zip, collisions } = await buildBackupZip(events, markers, decklists);
+    const { zip, collisions } = await buildBackupZip(events, markers, decklists, onProgress);
     return { content: zip, filename: backupFilename('zip'), mimeType: 'application/zip', collisions };
   }
 
@@ -256,7 +275,7 @@ export default function DataManagementScreen() {
     setSavingToFolder(true);
     try {
       const directory = await Directory.pickDirectoryAsync();
-      const built = await buildBackupFile(format);
+      const built = await buildBackupFile(format, percentReporter(setSavePercent));
       const file = directory.createFile(built.filename, built.mimeType);
       file.write(built.content);
       let message = `Saved as "${built.filename}".`;
@@ -270,6 +289,7 @@ export default function DataManagementScreen() {
       }
     } finally {
       setSavingToFolder(false);
+      setSavePercent(null);
     }
   }
 
@@ -281,7 +301,7 @@ export default function DataManagementScreen() {
         return;
       }
 
-      const parsed = await parseImportFile(pick.result);
+      const parsed = await parseImportFile(pick.result, percentReporter(setReadPercent));
       if (!parsed.hasPayload) {
         await alert('Nothing to import', "That file doesn't look like a Tourney Tracker backup.");
         return;
@@ -300,6 +320,7 @@ export default function DataManagementScreen() {
       await alert('Invalid backup file', err instanceof Error ? err.message : 'Could not read that file.');
     } finally {
       setPickingFile(false);
+      setReadPercent(null);
     }
   }
 
@@ -338,7 +359,12 @@ export default function DataManagementScreen() {
         originalIndexes.map((originalIndex, position): [number, number] => [originalIndex, insertedIds[position]])
       );
       const { matched, unmatched } = photoMatch;
-      const { eventCount: attachedEventCount, attachedCount } = await attachMatchedPhotos(matched, idByImportedIndex);
+      const { eventCount: attachedEventCount, attachedCount } = await attachMatchedPhotos(
+        matched,
+        idByImportedIndex,
+        percentReporter(setConfirmPercent)
+      );
+      setConfirmPercent(null);
 
       let decklistLinkedCount = 0;
       let decklistUnmatchedCount = 0;
@@ -409,6 +435,7 @@ export default function DataManagementScreen() {
       await alert('Error', err instanceof Error ? err.message : 'Failed to import backup.');
     } finally {
       setConfirmingAction(null);
+      setConfirmPercent(null);
     }
   }
 
@@ -446,7 +473,12 @@ export default function DataManagementScreen() {
 
       if (review.photoEntries.length > 0) {
         const { matched, unmatched } = matchPhotoEntries(review.photoEntries, importedEventCandidates);
-        const { eventCount: attachedEventCount, attachedCount } = await attachMatchedPhotos(matched, idByImportedIndex);
+        const { eventCount: attachedEventCount, attachedCount } = await attachMatchedPhotos(
+          matched,
+          idByImportedIndex,
+          percentReporter(setConfirmPercent)
+        );
+        setConfirmPercent(null);
         needsEventsRefresh = needsEventsRefresh || attachedEventCount > 0;
         message += ` ${attachedCount} photo(s) attached.`;
         if (unmatched.length > 0) {
@@ -479,6 +511,7 @@ export default function DataManagementScreen() {
       await alert('Error', err instanceof Error ? err.message : 'Failed to import backup.');
     } finally {
       setConfirmingAction(null);
+      setConfirmPercent(null);
     }
   }
 
@@ -492,9 +525,11 @@ export default function DataManagementScreen() {
             style={[styles.button, { backgroundColor: palette.accent }]}
             onPress={() => setShowSaveOptions(true)}
             disabled={savingToFolder}>
-            <Text style={[styles.buttonText, { color: palette.onAccentText }]}>
-              {savingToFolder ? 'Saving…' : 'Save backup'}
-            </Text>
+            {savingToFolder ? (
+              <BusyLabel label="Saving…" percent={savePercent} color={palette.onAccentText} textStyle={styles.buttonText} />
+            ) : (
+              <Text style={[styles.buttonText, { color: palette.onAccentText }]}>Save backup</Text>
+            )}
           </Pressable>
         </View>
 
@@ -505,9 +540,11 @@ export default function DataManagementScreen() {
             style={[styles.button, { backgroundColor: palette.accent }]}
             onPress={handlePickImportFile}
             disabled={pickingFile}>
-            <Text style={[styles.buttonText, { color: palette.onAccentText }]}>
-              {pickingFile ? 'Reading…' : 'Import backup'}
-            </Text>
+            {pickingFile ? (
+              <BusyLabel label="Reading…" percent={readPercent} color={palette.onAccentText} textStyle={styles.buttonText} />
+            ) : (
+              <Text style={[styles.buttonText, { color: palette.onAccentText }]}>Import backup</Text>
+            )}
           </Pressable>
         </View>
       </View>
@@ -537,6 +574,7 @@ export default function DataManagementScreen() {
         onImportAdd={handleImportAdd}
         onImportReplace={handleImportReplace}
         confirming={confirmingAction}
+        confirmingPercent={confirmPercent}
       />
     </>
   );

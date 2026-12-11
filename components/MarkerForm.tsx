@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ColorSwatchPicker } from '@/components/ColorSwatchPicker';
 import { Field, Section } from '@/components/form/FormSection';
@@ -28,6 +29,7 @@ interface MarkerFormProps {
 
 export function MarkerForm({ initialValue, submitLabel, onSubmit, onDelete }: MarkerFormProps) {
   const { palette } = useTheme();
+  const insets = useSafeAreaInsets();
   const initialDate = initialValue?.date ? parseIsoDateString(initialValue.date) ?? new Date() : new Date();
   const [date, setDate] = useState(formatDateInput(initialDate));
   const [dateDigits, setDateDigits] = useState(dateToDigits(initialDate));
@@ -87,7 +89,7 @@ export function MarkerForm({ initialValue, submitLabel, onSubmit, onDelete }: Ma
   return (
     <KeyboardAwareScrollView
       style={[styles.screen, { backgroundColor: palette.background }]}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, { paddingBottom: 48 + insets.bottom }]}
       keyboardShouldPersistTaps="handled"
       bottomOffset={24}>
       <Section>

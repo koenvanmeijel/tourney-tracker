@@ -46,9 +46,17 @@ export function SelectChips<T extends string>({
               color && !selected && { borderColor: color },
               selected && { backgroundColor: color ?? palette.accent, borderColor: color ?? palette.accent },
             ]}>
+            {}
+            <Text
+              style={[styles.chipText, styles.chipTextSelected, styles.chipTextSizer]}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants">
+              {option.label}
+            </Text>
             <Text
               style={[
                 styles.chipText,
+                styles.chipTextOverlay,
                 { color: palette.onSurfaceText },
                 selected && [styles.chipTextSelected, { color: option.textColor ?? palette.onAccentText }],
               ]}>
@@ -72,7 +80,8 @@ const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    rowGap: 6,
+    columnGap: 8,
   },
   chip: {
     paddingVertical: 6,
@@ -85,5 +94,15 @@ const styles = StyleSheet.create({
   },
   chipTextSelected: {
     fontWeight: '600',
+  },
+  chipTextSizer: {
+    opacity: 0,
+  },
+  chipTextOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 6,
+    textAlign: 'center',
   },
 });

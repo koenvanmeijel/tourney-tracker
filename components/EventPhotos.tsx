@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { FlatList, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +11,8 @@ import { useEvents } from '@/context/EventsContext';
 import { useTheme } from '@/context/ThemeContext';
 import type { EventPhotoRecord } from '@/models/types';
 import { photoFileUri } from '@/utils/eventPhotoStorage';
+
+import { ZoomableImage } from './ZoomableImage';
 
 const THUMBNAIL_SIZE = 84;
 
@@ -131,7 +134,7 @@ export function EventPhotos({ eventId, photos }: EventPhotosProps) {
         animationType="fade"
         onRequestClose={() => setViewingIndex(null)}>
         {viewingIndex != null ? (
-          <View style={styles.viewerBackdrop}>
+          <GestureHandlerRootView style={styles.viewerBackdrop}>
             <FlatList
               data={photos}
               keyExtractor={(photo) => String(photo.id)}
@@ -146,7 +149,7 @@ export function EventPhotos({ eventId, photos }: EventPhotosProps) {
               }}
               renderItem={({ item }) => (
                 <Pressable style={[styles.viewerPage, { width }]} onPress={() => setViewingIndex(null)}>
-                  <Image source={{ uri: photoFileUri(item.filename) }} style={styles.viewerImage} resizeMode="contain" />
+                  <ZoomableImage uri={photoFileUri(item.filename)} style={styles.viewerImage} />
                 </Pressable>
               )}
             />
@@ -170,7 +173,7 @@ export function EventPhotos({ eventId, photos }: EventPhotosProps) {
                 <Text style={styles.viewerActionText}>Delete</Text>
               </Pressable>
             </View>
-          </View>
+          </GestureHandlerRootView>
         ) : null}
       </Modal>
     </View>

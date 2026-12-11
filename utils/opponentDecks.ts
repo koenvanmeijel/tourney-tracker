@@ -20,14 +20,15 @@ export interface OpponentDeckGroup {
   lastPlayedDate: string;
 }
 
-interface GroupIdentity {
+export interface GroupIdentity {
   key: string;
   label: string;
   sprites: string[];
 }
 
-function groupIdentity(round: RoundRecord, mode: MatchMode): GroupIdentity | null {
-  const pokemon = round.opponentDeckPokemon;
+/** Groups a deck (yours or an opponent's) by its Pokémon tags — all of them
+ * in strict mode, only the first in relaxed mode — falling back to its name. */
+export function deckIdentity(pokemon: string[], deckName: string | null, mode: MatchMode): GroupIdentity | null {
   if (pokemon.length > 0) {
     if (mode === 'relaxed') {
       const primary = pokemon[0];
@@ -40,11 +41,15 @@ function groupIdentity(round: RoundRecord, mode: MatchMode): GroupIdentity | nul
       sprites: pokemon.slice(0, 2),
     };
   }
-  const name = round.opponentDeckName?.trim();
+  const name = deckName?.trim();
   if (name) {
     return { key: `name:${name.toLowerCase()}`, label: name, sprites: [] };
   }
   return null;
+}
+
+export function opponentIdentity(round: RoundRecord, mode: MatchMode): GroupIdentity | null {
+  return deckIdentity(round.opponentDeckPokemon, round.opponentDeckName, mode);
 }
 
 export function groupOpponentRounds(events: EventRecord[], mode: MatchMode): OpponentDeckGroup[] {
@@ -55,7 +60,7 @@ export function groupOpponentRounds(events: EventRecord[], mode: MatchMode): Opp
       if (!roundHasOpponent(round.result)) continue;
       const tallyResult = tallyableResult(round.result);
       if (!tallyResult) continue;
-      const identity = groupIdentity(round, mode);
+      const identity = opponentIdentity(round, mode);
       if (!identity) continue;
 
       let group = groups.get(identity.key);

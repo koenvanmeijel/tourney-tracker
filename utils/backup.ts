@@ -26,6 +26,9 @@ import {
 } from '@/utils/photoZip';
 import { parseGameResults } from '@/utils/rounds';
 
+/** Reports how far a long-running backup step has got, as a 0–1 fraction. */
+export type ProgressCallback = (fraction: number) => void;
+
 export const EXPORT_FORMAT = 'tourney-tracker-backup';
 /** Bump this whenever the *shape* of the export JSON changes in a way an
  * older parser couldn't read (a field renamed/restructured, a value's
@@ -353,7 +356,8 @@ export interface BackupZipResult {
 export async function buildBackupZip(
   events: EventRecord[],
   markers: MarkerRecord[],
-  decklists: DecklistRecord[]
+  decklists: DecklistRecord[],
+  onProgress?: ProgressCallback
 ): Promise<BackupZipResult> {
   const payload = buildExportPayload(events, markers);
   const zip = new JSZip();
@@ -367,6 +371,15 @@ export async function buildBackupZip(
   const groups = groupByPhotoZipKey(eventsWithPhotos, (event) =>
     eventPhotoZipKey(event.date, event.eventType, event.location)
   );
+
+  // Reading photos off disk and compressing them are the two slow steps;
+  // when there are photos, the first half of the bar covers reading them.
+  const photoTotal = [...groups.values()]
+    .filter((group) => group.length === 1)
+    .reduce((sum, group) => sum + group[0].photos.length, 0);
+  const readShare = photoTotal > 0 ? 0.5 : 0;
+  let photosRead = 0;
+  onProgress?.(0);
 
   const collisions: PhotoExportCollision[] = [];
   for (const group of groups.values()) {
@@ -385,10 +398,15 @@ export async function buildBackupZip(
         photoFileExtension(photo.filename)
       );
       zip.file(name, await readPhotoBytes(photo.filename));
+      photosRead += 1;
+      onProgress?.((photosRead / photoTotal) * readShare);
     }
   }
 
-  const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }, (metadata) =>
+    onProgress?.(readShare + (metadata.percent / 100) * (1 - readShare))
+  );
+  onProgress?.(1);
   return { zip: zipBytes, collisions };
 }
 
@@ -414,7 +432,7 @@ export interface ParsedBackupZip {
 
 /** Parses an imported "export logs + photos" zip (or a hand-built,
  * photos-only zip using the same filename convention). */
-export async function parseBackupZip(bytes: Uint8Array): Promise<ParsedBackupZip> {
+export async function parseBackupZip(bytes: Uint8Array, onProgress?: ProgressCallback): Promise<ParsedBackupZip> {
   let zip: JSZip;
   try {
     zip = await JSZip.loadAsync(bytes);
@@ -436,7 +454,11 @@ export async function parseBackupZip(bytes: Uint8Array): Promise<ParsedBackupZip
 
   const photoEntries: ZipPhotoEntry[] = [];
   const unrecognizedFiles: string[] = [];
-  for (const entry of Object.values(zip.files)) {
+  const entries = Object.values(zip.files);
+  let processed = 0;
+  onProgress?.(0);
+  for (const entry of entries) {
+    processed += 1;
     if (entry.dir || entry.name === BACKUP_JSON_ENTRY_NAME || entry.name === DECKLISTS_JSON_ENTRY_NAME) {
       continue;
     }
@@ -446,7 +468,9 @@ export async function parseBackupZip(bytes: Uint8Array): Promise<ParsedBackupZip
       continue;
     }
     photoEntries.push({ ...parsed, filename: entry.name, data: await entry.async('uint8array') });
+    onProgress?.(processed / entries.length);
   }
+  onProgress?.(1);
 
   return { payload, decklists, photoEntries, unrecognizedFiles };
 }

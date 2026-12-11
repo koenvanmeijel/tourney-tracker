@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View as RNView } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge } from '@/components/Badge';
@@ -20,6 +20,7 @@ import { groupOpponentRounds, topPlayedGroups, type MatchMode } from '@/utils/op
 export default function MostPlayedScreen() {
   const { palette, themeId } = useTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { events, loading } = useEvents();
   const { typeFilters, setTypeFilters, deckQuery, setDeckQuery, dateRange, setDateRange } = useOverviewFilters();
   const { matchMode, threshold, applyMatchModeSettings } = useMatchModeSettings();
@@ -92,7 +93,13 @@ export default function MostPlayedScreen() {
                 </Pressable>
               </RNView>
             }
-            renderItem={({ item }) => <MostPlayedRow group={item} resultTheme={resultTheme} />}
+            renderItem={({ item }) => (
+              <MostPlayedRow
+                group={item}
+                resultTheme={resultTheme}
+                onPress={() => router.push({ pathname: '/matchup', params: { key: item.key, mode: matchMode } })}
+              />
+            )}
             ItemSeparatorComponent={() => <RNView style={styles.rowSeparator} />}
             ListEmptyComponent={
               <Text style={[styles.emptyText, { color: palette.text, opacity: MUTED_TEXT_OPACITY }]}>

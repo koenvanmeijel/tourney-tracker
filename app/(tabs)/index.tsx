@@ -198,7 +198,7 @@ function FilterBar({
               <Text style={[styles.filterClear, { color: palette.accent }]}>Clear all</Text>
             </Pressable>
           </View>
-          <MultiSelectChips options={typeFilterOptions} values={typeFilters} onChange={onTypeFiltersChange} />
+          <MultiSelectChips options={typeFilterOptions} values={typeFilters} onChange={onTypeFiltersChange} allOption />
           <Pressable
             style={[
               styles.dateButton,
@@ -400,6 +400,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: -4,
   },
   filterLabel: {
     fontSize: 13,

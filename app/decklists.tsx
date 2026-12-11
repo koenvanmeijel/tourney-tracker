@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View as RNView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 
@@ -87,6 +88,7 @@ function DecklistRow({ decklist }: { decklist: DecklistRecord }) {
 export default function DecklistsScreen() {
   const { decklists, loading } = useDecklists();
   const { palette } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <>
@@ -103,7 +105,7 @@ export default function DecklistsScreen() {
           <FlatList
             data={decklists}
             keyExtractor={(item) => String(item.id)}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, { paddingBottom: 16 + insets.bottom }]}
             renderItem={({ item }) => <DecklistRow decklist={item} />}
           />
         )}

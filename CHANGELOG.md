@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-11
+
+### Added
+- Matchup History viewer: new feature to dive deeper into your matchup history. In the dashboards, click on an opponent's deck to see all times you played against this deck.
+- Filter option to select 'All' event types
+- Pinch-to-zoom in photo viewer
+- Loading spinner and progress percentage on Data Management actions (saving a backup, reading an import file, importing photos)
+
+### Changed
+- Default Maushold sprite to family of four
+- Large Pokemon sprites are no longer cut off in a circle but rounded square instead
+
+### Fixed
+- Naming convention for Mega Tatsugiri, Mega Meowstic, several regional forms
+
 ## [1.1.0] - 2026-09-16
 
 ### Added

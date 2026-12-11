@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View as RNView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -92,6 +93,7 @@ export default function DecklistDetailScreen() {
   const { events, refresh: refreshEvents } = useEvents();
   const { palette } = useTheme();
   const { confirm } = useAppAlert();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [duplicateModalVisible, setDuplicateModalVisible] = useState(false);
@@ -144,7 +146,7 @@ export default function DecklistDetailScreen() {
       <Stack.Screen
         options={{ title: decklist.deckName, headerRight: () => <DuplicateButton onPress={() => setDuplicateModalVisible(true)} /> }}
       />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: 48 + insets.bottom }]}>
         <View style={[styles.hero, { backgroundColor: palette.surface }]}>
           <Text style={[styles.deckName, { color: palette.onSurfaceText }]}>{decklist.deckName}</Text>
           {decklist.pokemonNames.length > 0 ? (

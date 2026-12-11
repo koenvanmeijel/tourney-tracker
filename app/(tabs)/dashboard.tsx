@@ -79,7 +79,15 @@ function LegendRow({ color, text }: { color: string; text: string }) {
   );
 }
 
-function MatchupCard({ title, group }: { title: string; group: OpponentDeckGroup | null }) {
+function MatchupCard({
+  title,
+  group,
+  onPress,
+}: {
+  title: string;
+  group: OpponentDeckGroup | null;
+  onPress: (group: OpponentDeckGroup) => void;
+}) {
   const { palette } = useTheme();
 
   if (!group) {
@@ -97,7 +105,10 @@ function MatchupCard({ title, group }: { title: string; group: OpponentDeckGroup
   const pointsPct = Math.round(groupPointsRate(group) * 100);
 
   return (
-    <RNView style={styles.matchupCol}>
+    <Pressable
+      style={({ pressed }) => [styles.matchupCol, pressed && styles.statTilePressed]}
+      onPress={() => onPress(group)}
+      accessibilityRole="button">
       <RNView style={styles.spriteRow}>
         {group.spritePokemon.map((mon, index) => (
           <PokemonIcon key={index} name={mon} size={32} />
@@ -110,7 +121,7 @@ function MatchupCard({ title, group }: { title: string; group: OpponentDeckGroup
         <Text style={[styles.matchupRecord, { color: palette.text, opacity: MUTED_TEXT_OPACITY }]}>({record})</Text>
       ) : null}
       <Text style={[styles.matchupCaption, { color: palette.accent }]}>{title}</Text>
-    </RNView>
+    </Pressable>
   );
 }
 
@@ -195,6 +206,10 @@ export default function DashboardScreen() {
 
   function goToMostPlayed() {
     router.push('/most-played');
+  }
+
+  function goToMatchup(group: OpponentDeckGroup) {
+    router.push({ pathname: '/matchup', params: { key: group.key, mode: matchMode } });
   }
 
   if (loading) {
@@ -290,7 +305,12 @@ export default function DashboardScreen() {
             ) : (
               <RNView style={styles.playedList}>
                 {mostPlayed.map((group) => (
-                  <MostPlayedRow key={group.key} group={group} resultTheme={resultTheme} />
+                  <MostPlayedRow
+                    key={group.key}
+                    group={group}
+                    resultTheme={resultTheme}
+                    onPress={() => goToMatchup(group)}
+                  />
                 ))}
               </RNView>
             )}
@@ -300,8 +320,8 @@ export default function DashboardScreen() {
               <Badge text={`MIN. ${threshold}`} />
             </RNView>
             <RNView style={styles.matchupRow}>
-              <MatchupCard title="BEST" group={matchups.best} />
-              <MatchupCard title="WORST" group={matchups.worst} />
+              <MatchupCard title="BEST" group={matchups.best} onPress={goToMatchup} />
+              <MatchupCard title="WORST" group={matchups.worst} onPress={goToMatchup} />
             </RNView>
 
             <Pressable

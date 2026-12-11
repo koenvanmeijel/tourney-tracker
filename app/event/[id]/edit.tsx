@@ -51,7 +51,7 @@ export default function EditEventScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Edit Event' }} />
-      <EventForm initialValue={initialValue} submitLabel="Save changes" onSubmit={handleSubmit} />
+      <EventForm initialValue={initialValue} submitLabel="Save changes" onSubmit={handleSubmit} respectBottomInset />
     </>
   );
 }
